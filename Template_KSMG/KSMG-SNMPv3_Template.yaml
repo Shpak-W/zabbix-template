@@ -1,0 +1,519 @@
+zabbix_export:
+  version: '7.4'
+  template_groups:
+    - uuid: a1000001000040008000000000000001
+      name: Templates/Applications
+  templates:
+    - uuid: a1000001000040008000000000000002
+      template: 'Template KSMG SNMPv3'
+      name: 'Template Kaspersky Secure Mail Gateway KSMG-SNMPv3'
+      description: |
+        Шаблон для мониторинга Kaspersky Secure Mail Gateway по SNMPv3.
+        Основан на MIB: KSMG-MIB, KSMG-STATISTICS-MIB и дочерних модулях.
+      groups:
+        - name: Templates/Applications
+      items:
+        - uuid: a100000100004000800000000000001d
+          name: 'KSMG: Action Deleted'
+          type: SNMP_AGENT
+          snmp_oid: .1.3.6.1.4.1.23668.1735.2.5.5.0
+          key: ksmg.action.deleted
+          history: 7d
+          trends: 7d
+          description: 'Удаленные сообщения'
+        - uuid: a100000100004000800000000000001c
+          name: 'KSMG: Action Disinfected'
+          type: SNMP_AGENT
+          snmp_oid: .1.3.6.1.4.1.23668.1735.2.5.2.0
+          key: ksmg.action.disinfected
+          history: 7d
+          trends: 7d
+          description: 'Обезвреженные сообщения'
+        - uuid: a100000100004000800000000000001b
+          name: 'KSMG: Action Not Detected'
+          type: SNMP_AGENT
+          snmp_oid: .1.3.6.1.4.1.23668.1735.2.5.1.0
+          key: ksmg.action.notdetected
+          history: 7d
+          trends: 7d
+          description: 'Отсканировано без угроз (сводка)'
+        - uuid: a100000100004000800000000000001e
+          name: 'KSMG: Action Skipped'
+          type: SNMP_AGENT
+          snmp_oid: .1.3.6.1.4.1.23668.1735.2.5.7.0
+          key: ksmg.action.skipped
+          history: 7d
+          trends: 7d
+          description: 'Пропущенные из-за ошибок сообщения'
+        - uuid: a100000100004000800000000000001f
+          name: 'KSMG: Action Unprocessed'
+          type: SNMP_AGENT
+          snmp_oid: .1.3.6.1.4.1.23668.1735.2.5.8.0
+          key: ksmg.action.unprocessed
+          history: 7d
+          trends: 7d
+          description: 'Необработанные из-за БД сообщения'
+        - uuid: a100000100004000800000000000002b
+          name: 'KSMG: Anti-Phishing Bases Date'
+          type: SNMP_AGENT
+          snmp_oid: .1.3.6.1.4.1.23668.1735.2.11.1.0
+          key: ksmg.ap.bases.date
+          delay: 1h
+          history: 7d
+          value_type: CHAR
+          description: 'Дата антифишинговых баз'
+          preprocessing:
+            - type: JAVASCRIPT
+              parameters:
+                - |
+                  var hex = value.split(' ').join('');
+                  var year = parseInt(hex.substr(0, 4), 16);
+                  var month = parseInt(hex.substr(4, 2), 16);
+                  var day = parseInt(hex.substr(6, 2), 16);
+                  var hour = parseInt(hex.substr(8, 2), 16);
+                  var minute = parseInt(hex.substr(10, 2), 16);
+                  var second = parseInt(hex.substr(12, 2), 16);
+                  return year + '-' + ('0' + month).slice(-2) + '-' + ('0' + day).slice(-2) + ' ' + ('0' + hour).slice(-2) + ':' + ('0' + minute).slice(-2) + ':' + ('0' + second).slice(-2);
+          triggers:
+            - uuid: acd942d5326241e9a640e234aea8ea1a
+              expression: 'nodata(/Template KSMG SNMPv3/ksmg.ap.bases.date,86400)=1'
+              recovery_mode: RECOVERY_EXPRESSION
+              recovery_expression: 'nodata(/Template KSMG SNMPv3/ksmg.ap.bases.date,86400)=0'
+              name: 'Базы Антифишинг не обновлялись более 24ч'
+              opdata: 'Last update: {{ITEM.VALUE}}'
+              priority: WARNING
+        - uuid: a100000100004000800000000000002c
+          name: 'KSMG: Anti-Phishing Bases Status'
+          type: SNMP_AGENT
+          snmp_oid: .1.3.6.1.4.1.23668.1735.2.11.2.0
+          key: ksmg.ap.bases.status
+          history: 7d
+          value_type: CHAR
+          description: 'Статус антифишинговых баз'
+        - uuid: 76f59c9ae1ad4e62a11fee8922b60d5d
+          name: 'KSMG: Anti-Phishing Detected'
+          type: SNMP_AGENT
+          snmp_oid: .1.3.6.1.4.1.23668.1735.2.10.2.0
+          key: ksmg.ap.detected
+          history: 7d
+          trends: 7d
+          description: 'Сообщения без фишинга'
+          triggers:
+            - uuid: 2be7a6e274014466b5385af4dd757402
+              expression: 'last(/Template KSMG SNMPv3/ksmg.ap.detected) - min(/Template KSMG SNMPv3/ksmg.ap.detected,1h) > 10'
+              name: 'ФильтрФишинг более 10 обнаружений за 1 час'
+              priority: WARNING
+              manual_close: 'YES'
+        - uuid: a100000100004000800000000000002f
+          name: 'KSMG: Anti-Phishing Not Detected'
+          type: SNMP_AGENT
+          snmp_oid: .1.3.6.1.4.1.23668.1735.2.10.1.0
+          key: ksmg.ap.notdetected
+          history: 7d
+          trends: 7d
+          description: 'Сообщения без фишинга'
+        - uuid: a1000001000040008000000000000030
+          name: 'KSMG: Anti-Phishing Not Scanned (Settings)'
+          type: SNMP_AGENT
+          snmp_oid: .1.3.6.1.4.1.23668.1735.2.10.5.0
+          key: ksmg.ap.notscanned.settings
+          history: 7d
+          trends: 7d
+          description: 'Фишинг не отсканирован (настройки)'
+        - uuid: a1000001000040008000000000000023
+          name: 'KSMG: Anti-Spam Bases Date'
+          type: SNMP_AGENT
+          snmp_oid: .1.3.6.1.4.1.23668.1735.2.7.1.0
+          key: ksmg.asp.bases.date
+          delay: 1h
+          history: 7d
+          value_type: CHAR
+          description: 'Дата антиспамовых баз'
+          preprocessing:
+            - type: JAVASCRIPT
+              parameters:
+                - |
+                  var hex = value.split(' ').join('');
+                  var year = parseInt(hex.substr(0, 4), 16);
+                  var month = parseInt(hex.substr(4, 2), 16);
+                  var day = parseInt(hex.substr(6, 2), 16);
+                  var hour = parseInt(hex.substr(8, 2), 16);
+                  var minute = parseInt(hex.substr(10, 2), 16);
+                  var second = parseInt(hex.substr(12, 2), 16);
+                  return year + '-' + ('0' + month).slice(-2) + '-' + ('0' + day).slice(-2) + ' ' + ('0' + hour).slice(-2) + ':' + ('0' + minute).slice(-2) + ':' + ('0' + second).slice(-2);
+          triggers:
+            - uuid: 7e114baf892843c5b6e6a27c4c7ae1c0
+              expression: 'nodata(/Template KSMG SNMPv3/ksmg.asp.bases.date,86400)=1'
+              recovery_mode: RECOVERY_EXPRESSION
+              recovery_expression: 'nodata(/Template KSMG SNMPv3/ksmg.asp.bases.date,86400)=0'
+              name: 'Базы Антиспам не обновлялись более 24ч'
+              opdata: 'Last update: {{ITEM.VALUE}}'
+              priority: WARNING
+        - uuid: a1000001000040008000000000000024
+          name: 'KSMG: Anti-Spam Bases Status'
+          type: SNMP_AGENT
+          snmp_oid: .1.3.6.1.4.1.23668.1735.2.7.2.0
+          key: ksmg.asp.bases.status
+          history: 7d
+          value_type: CHAR
+          description: 'Статус антиспамовых баз'
+        - uuid: a1000001000040008000000000000014
+          name: 'KSMG: Anti-Spam Scan Errors'
+          type: SNMP_AGENT
+          snmp_oid: .1.3.6.1.4.1.23668.1735.2.3.6.0
+          key: ksmg.asp.errors
+          history: 7d
+          trends: 7d
+          description: 'Ошибки сканирования антиспама'
+        - uuid: a1000001000040008000000000000017
+          name: 'KSMG: Anti-Spam Mass Mail'
+          type: SNMP_AGENT
+          snmp_oid: .1.3.6.1.4.1.23668.1735.2.3.9.0
+          key: ksmg.asp.massmail
+          history: 7d
+          trends: 7d
+          description: 'Массовые рассылки'
+        - uuid: a1000001000040008000000000000010
+          name: 'KSMG: Anti-Spam Not Detected'
+          type: SNMP_AGENT
+          snmp_oid: .1.3.6.1.4.1.23668.1735.2.3.1.0
+          key: ksmg.asp.notdetected
+          history: 7d
+          trends: 7d
+          description: 'Сообщения без спама'
+        - uuid: a1000001000040008000000000000015
+          name: 'KSMG: Anti-Spam Not Scanned (Settings)'
+          type: SNMP_AGENT
+          snmp_oid: .1.3.6.1.4.1.23668.1735.2.3.7.0
+          key: ksmg.asp.notscanned.settings
+          history: 7d
+          trends: 7d
+          description: 'Не отсканировано из-за настроек'
+        - uuid: a1000001000040008000000000000016
+          name: 'KSMG: Anti-Spam Not Scanned (Violations)'
+          type: SNMP_AGENT
+          snmp_oid: .1.3.6.1.4.1.23668.1735.2.3.8.0
+          key: ksmg.asp.notscanned.violations
+          history: 7d
+          trends: 7d
+          description: 'Не отсканировано из-за лицензии/БД'
+        - uuid: a1000001000040008000000000000012
+          name: 'KSMG: Anti-Spam Probable Spam'
+          type: SNMP_AGENT
+          snmp_oid: .1.3.6.1.4.1.23668.1735.2.3.3.0
+          key: ksmg.asp.probable
+          history: 7d
+          trends: 7d
+          description: 'Вероятный спам'
+        - uuid: a1000001000040008000000000000013
+          name: 'KSMG: Anti-Spam Quarantined'
+          type: SNMP_AGENT
+          snmp_oid: .1.3.6.1.4.1.23668.1735.2.3.5.0
+          key: ksmg.asp.quarantined
+          history: 7d
+          trends: 7d
+          description: 'Помещено в карантин'
+        - uuid: a1000001000040008000000000000011
+          name: 'KSMG: Anti-Spam Spam Detected'
+          type: SNMP_AGENT
+          snmp_oid: .1.3.6.1.4.1.23668.1735.2.3.2.0
+          key: ksmg.asp.spam
+          history: 7d
+          trends: 7d
+          description: 'Сообщения со спамом'
+          triggers:
+            - uuid: 0557b0885454456bb49185f0e5130a24
+              expression: 'last(/Template KSMG SNMPv3/ksmg.asp.spam) - min(/Template KSMG SNMPv3/ksmg.asp.spam,1h) > 10'
+              name: 'ФильтрСпам более 10 обнаружений за 1 час'
+              priority: WARNING
+              manual_close: 'YES'
+        - uuid: a1000001000040008000000000000020
+          name: 'KSMG: AV Databases Date'
+          type: SNMP_AGENT
+          snmp_oid: .1.3.6.1.4.1.23668.1735.2.6.1.0
+          key: ksmg.av.bases.date
+          delay: 1h
+          history: 7d
+          value_type: CHAR
+          description: 'Дата антивирусных баз'
+          preprocessing:
+            - type: JAVASCRIPT
+              parameters:
+                - |
+                  var hex = value.split(' ').join('');
+                  var year = parseInt(hex.substr(0, 4), 16);
+                  var month = parseInt(hex.substr(4, 2), 16);
+                  var day = parseInt(hex.substr(6, 2), 16);
+                  var hour = parseInt(hex.substr(8, 2), 16);
+                  var minute = parseInt(hex.substr(10, 2), 16);
+                  var second = parseInt(hex.substr(12, 2), 16);
+                  return year + '-' + ('0' + month).slice(-2) + '-' + ('0' + day).slice(-2) + ' ' + ('0' + hour).slice(-2) + ':' + ('0' + minute).slice(-2) + ':' + ('0' + second).slice(-2);
+          triggers:
+            - uuid: 4211cbba30184d21804bdc72657cd246
+              expression: 'nodata(/Template KSMG SNMPv3/ksmg.av.bases.date,86400)=1'
+              recovery_mode: RECOVERY_EXPRESSION
+              recovery_expression: 'nodata(/Template KSMG SNMPv3/ksmg.av.bases.date,86400)=0'
+              name: 'Базы Антивирус не обновлялись более 24ч'
+              opdata: 'Last update: {{ITEM.VALUE}}'
+              priority: WARNING
+        - uuid: a1000001000040008000000000000021
+          name: 'KSMG: AV Databases Record Count'
+          type: SNMP_AGENT
+          snmp_oid: .1.3.6.1.4.1.23668.1735.2.6.2.0
+          key: ksmg.av.bases.recordcount
+          delay: 1h
+          history: 7d
+          trends: 7d
+          description: 'Количество сигнатур в антивирусных базах'
+        - uuid: a1000001000040008000000000000022
+          name: 'KSMG: AV Databases Status'
+          type: SNMP_AGENT
+          snmp_oid: .1.3.6.1.4.1.23668.1735.2.6.3.0
+          key: ksmg.av.bases.status
+          history: 7d
+          value_type: CHAR
+          description: 'Статус антивирусных баз'
+        - uuid: a100000100004000800000000000000c
+          name: 'KSMG: Anti-Virus Encrypted'
+          type: SNMP_AGENT
+          snmp_oid: .1.3.6.1.4.1.23668.1735.2.2.4.0
+          key: ksmg.av.encrypted
+          history: 7d
+          trends: 7d
+          description: 'Зашифрованные сообщения'
+        - uuid: a100000100004000800000000000000b
+          name: 'KSMG: Anti-Virus Infected'
+          type: SNMP_AGENT
+          snmp_oid: .1.3.6.1.4.1.23668.1735.2.2.2.0
+          key: ksmg.av.infected
+          history: 7d
+          trends: 7d
+          description: 'Сообщения с угрозами (Антивирус)'
+        - uuid: a100000100004000800000000000000a
+          name: 'KSMG: Anti-Virus Not Detected'
+          type: SNMP_AGENT
+          snmp_oid: .1.3.6.1.4.1.23668.1735.2.2.1.0
+          key: ksmg.av.notdetected
+          history: 7d
+          trends: 7d
+          description: 'Сообщения без угроз (Антивирус)'
+        - uuid: a100000100004000800000000000000e
+          name: 'KSMG: Anti-Virus Not Scanned (Settings)'
+          type: SNMP_AGENT
+          snmp_oid: .1.3.6.1.4.1.23668.1735.2.2.7.0
+          key: ksmg.av.notscanned.settings
+          history: 7d
+          trends: 7d
+          description: 'Не отсканировано из-за настроек'
+        - uuid: a100000100004000800000000000000f
+          name: 'KSMG: Anti-Virus Not Scanned (Violations)'
+          type: SNMP_AGENT
+          snmp_oid: .1.3.6.1.4.1.23668.1735.2.2.8.0
+          key: ksmg.av.notscanned.violations
+          history: 7d
+          trends: 7d
+          description: 'Не отсканировано из-за лицензии/ошибок БД'
+        - uuid: a100000100004000800000000000000d
+          name: 'KSMG: Anti-Virus Scan Errors'
+          type: SNMP_AGENT
+          snmp_oid: .1.3.6.1.4.1.23668.1735.2.2.6.0
+          key: ksmg.av.scan.errors
+          history: 7d
+          trends: 7d
+          description: 'Ошибки сканирования антивирусом'
+        - uuid: a1000001000040008000000000000008
+          name: 'KSMG: Backup Message Count'
+          type: SNMP_AGENT
+          snmp_oid: .1.3.6.1.4.1.23668.1735.2.1.1.0
+          key: ksmg.backup.messages.count
+          history: 7d
+          trends: 7d
+          description: 'Количество сообщений в бэкапе'
+        - uuid: a1000001000040008000000000000009
+          name: 'KSMG: Backup Used Space (bytes)'
+          type: SNMP_AGENT
+          snmp_oid: .1.3.6.1.4.1.23668.1735.2.1.2.0
+          key: ksmg.backup.used.space
+          history: 7d
+          trends: 7d
+          units: B
+          description: 'Используемое место в бэкапе в байтах'
+        - uuid: a100000100004000800000000000001a
+          name: 'KSMG: Content-Filtering Matched'
+          type: SNMP_AGENT
+          snmp_oid: .1.3.6.1.4.1.23668.1735.2.4.7.0
+          key: ksmg.cf.matched
+          history: 7d
+          trends: 7d
+          description: 'Срабатывания правил контент-фильтрации'
+          triggers:
+            - uuid: acbaadedf1254aab9f9f8663050fe117
+              expression: 'last(/Template KSMG SNMPv3/ksmg.cf.matched) - min(/Template KSMG SNMPv3/ksmg.cf.matched,1h) > 10'
+              name: 'ФильтрКонтент более 10 обнаружений за 1 час'
+              priority: WARNING
+              manual_close: 'YES'
+        - uuid: a1000001000040008000000000000018
+          name: 'KSMG: Content-Filtering Not Detected'
+          type: SNMP_AGENT
+          snmp_oid: .1.3.6.1.4.1.23668.1735.2.4.1.0
+          key: ksmg.cf.notdetected
+          history: 7d
+          trends: 7d
+          description: 'Сообщения без срабатываний контент-фильтра'
+        - uuid: a1000001000040008000000000000019
+          name: 'KSMG: Content-Filtering Not Scanned (Settings)'
+          type: SNMP_AGENT
+          snmp_oid: .1.3.6.1.4.1.23668.1735.2.4.5.0
+          key: ksmg.cf.notscanned.settings
+          history: 7d
+          trends: 7d
+          description: 'Не отсканировано из-за настроек'
+        - uuid: a1000001000040008000000000000005
+          name: 'KSMG: Install Date'
+          type: SNMP_AGENT
+          snmp_oid: .1.3.6.1.4.1.23668.1735.2.8.3.0
+          key: ksmg.install.date
+          delay: 1h
+          history: 7d
+          value_type: CHAR
+          description: 'Дата и время установки'
+          preprocessing:
+            - type: JAVASCRIPT
+              parameters:
+                - |
+                  var hex = value.split(' ').join('');
+                  var year = parseInt(hex.substr(0, 4), 16);
+                  var month = parseInt(hex.substr(4, 2), 16);
+                  var day = parseInt(hex.substr(6, 2), 16);
+                  var hour = parseInt(hex.substr(8, 2), 16);
+                  var minute = parseInt(hex.substr(10, 2), 16);
+                  var second = parseInt(hex.substr(12, 2), 16);
+                  return year + '-' + ('0' + month).slice(-2) + '-' + ('0' + day).slice(-2) + ' ' + ('0' + hour).slice(-2) + ':' + ('0' + minute).slice(-2) + ':' + ('0' + second).slice(-2);
+        - uuid: a1000001000040008000000000000006
+          name: 'KSMG: License Expiration Date'
+          type: SNMP_AGENT
+          snmp_oid: .1.3.6.1.4.1.23668.1735.2.8.4.0
+          key: ksmg.license.expire
+          delay: 1h
+          history: 7d
+          value_type: CHAR
+          description: 'Дата истечения лицензии'
+          preprocessing:
+            - type: JAVASCRIPT
+              parameters:
+                - |
+                  var hex = value.split(' ').join('');
+                  var year = parseInt(hex.substr(0, 4), 16);
+                  var month = parseInt(hex.substr(4, 2), 16);
+                  var day = parseInt(hex.substr(6, 2), 16);
+                  var hour = parseInt(hex.substr(8, 2), 16);
+                  var minute = parseInt(hex.substr(10, 2), 16);
+                  var second = parseInt(hex.substr(12, 2), 16);
+                  return year + '-' + ('0' + month).slice(-2) + '-' + ('0' + day).slice(-2) + ' ' + ('0' + hour).slice(-2) + ':' + ('0' + minute).slice(-2) + ':' + ('0' + second).slice(-2);
+        - uuid: a1000001000040008000000000000007
+          name: 'KSMG: License Status'
+          type: SNMP_AGENT
+          snmp_oid: .1.3.6.1.4.1.23668.1735.2.8.5.0
+          key: ksmg.license.status
+          delay: 1h
+          history: 7d
+          value_type: CHAR
+          description: 'Статус лицензии (Active, Expired и т.д.)'
+        - uuid: a100000100004000800000000000002d
+          name: 'KSMG: Links Scanning Not Detected'
+          type: SNMP_AGENT
+          snmp_oid: .1.3.6.1.4.1.23668.1735.2.12.1.0
+          key: ksmg.links.notdetected
+          history: 7d
+          trends: 7d
+          description: 'Ссылки без угроз'
+        - uuid: a100000100004000800000000000002e
+          name: 'KSMG: Links Scanning Not Scanned (Settings)'
+          type: SNMP_AGENT
+          snmp_oid: .1.3.6.1.4.1.23668.1735.2.12.5.0
+          key: ksmg.links.notscanned.settings
+          history: 7d
+          trends: 7d
+          description: 'Ссылки не отсканированы (настройки)'
+        - uuid: a1000001000040008000000000000003
+          name: 'KSMG: Product Name'
+          type: SNMP_AGENT
+          snmp_oid: .1.3.6.1.4.1.23668.1735.2.8.1.0
+          key: ksmg.product.name
+          delay: 1h
+          history: 7d
+          value_type: CHAR
+          description: 'Название продукта'
+        - uuid: a1000001000040008000000000000004
+          name: 'KSMG: Product Version'
+          type: SNMP_AGENT
+          snmp_oid: .1.3.6.1.4.1.23668.1735.2.8.2.0
+          key: ksmg.product.version
+          delay: 1h
+          history: 7d
+          value_type: CHAR
+          description: 'Версия продукта'
+        - uuid: a1000001000040008000000000000029
+          name: 'KSMG: Not Detected (Summary)'
+          type: SNMP_AGENT
+          snmp_oid: .1.3.6.1.4.1.23668.1735.2.9.9.0
+          key: ksmg.summary.notdetected.number
+          history: 7d
+          trends: 7d
+          description: 'Сообщения без угроз в сводке'
+        - uuid: a100000100004000800000000000002a
+          name: 'KSMG: Not Scanned (Summary)'
+          type: SNMP_AGENT
+          snmp_oid: .1.3.6.1.4.1.23668.1735.2.9.7.0
+          key: ksmg.summary.notscanned.number
+          history: 7d
+          trends: 7d
+          description: 'Не отсканированные сообщения (сводка)'
+        - uuid: a1000001000040008000000000000028
+          name: 'KSMG: Spam Messages (Summary)'
+          type: SNMP_AGENT
+          snmp_oid: .1.3.6.1.4.1.23668.1735.2.9.3.0
+          key: ksmg.summary.spam.number
+          history: 7d
+          trends: 7d
+          description: 'Сообщения со спамом в сводке'
+        - uuid: a1000001000040008000000000000027
+          name: 'KSMG: Threat Messages (Summary)'
+          type: SNMP_AGENT
+          snmp_oid: .1.3.6.1.4.1.23668.1735.2.9.1.0
+          key: ksmg.summary.threat.number
+          history: 7d
+          trends: 7d
+          description: 'Сообщения с угрозами'
+        - uuid: a1000001000040008000000000000025
+          name: 'KSMG: Total Messages (Summary)'
+          type: SNMP_AGENT
+          snmp_oid: .1.3.6.1.4.1.23668.1735.2.9.11.0
+          key: ksmg.summary.total.number
+          history: 7d
+          trends: 7d
+          description: 'Всего обработанных сообщений'
+        - uuid: a1000001000040008000000000000026
+          name: 'KSMG: Total Size (Summary)'
+          type: SNMP_AGENT
+          snmp_oid: .1.3.6.1.4.1.23668.1735.2.9.12.0
+          key: ksmg.summary.total.size
+          delay: 10m
+          history: 7d
+          trends: 7d
+          units: B
+          description: 'Общий размер обработанных сообщений'
+      macros:
+        - macro: '{$SNMP_AUTHPASSPHRASE}'
+          value: pass
+        - macro: '{$SNMP_AUTHPROTO}'
+          value: SHA
+        - macro: '{$SNMP_CONTEXT}'
+        - macro: '{$SNMP_PRIVPASSPHRASE}'
+          value: pass
+        - macro: '{$SNMP_PRIVPROTO}'
+          value: AES
+        - macro: '{$SNMP_SECLEVEL}'
+          value: authPriv
+        - macro: '{$SNMP_SECNAME}'
+          value: zabbix
